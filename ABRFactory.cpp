@@ -37,12 +37,12 @@ void ABRFactory::startCameraSocketAbr()
 
     this->disconnect(this, &ABRFactory::onSrtCameraConnection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleQosCameraConnection);
     this->disconnect(this, &ABRFactory::onSrtC2Connection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleC2ConnectionStats);
-    this->disconnect(this, &ABRFactory::onSiyiTelemetryData, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleRemoteControllerStatus);
+    this->disconnect(this, &ABRFactory::onRfLinkStatus, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleRfLinkStatus);
     this->disconnect(this, &ABRFactory::onSiyiTelemetryLost, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleSiyiLinkLost);
 
     this->connect(this, &ABRFactory::onSrtCameraConnection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleQosCameraConnection);
     this->connect(this, &ABRFactory::onSrtC2Connection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleC2ConnectionStats);
-    this->connect(this, &ABRFactory::onSiyiTelemetryData, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleRemoteControllerStatus);
+    this->connect(this, &ABRFactory::onRfLinkStatus, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleRfLinkStatus);
     this->connect(this, &ABRFactory::onSiyiTelemetryLost, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleSiyiLinkLost);
 
     _srtAdaptiveBitrateStreaming->start();
@@ -316,9 +316,9 @@ void ABRFactory::handleCameraReportedBitrate(int achievedKbps)
     }
 }
 
-void ABRFactory::handleSiyiData(const RemoteControllerStatus &stat)
+void ABRFactory::handleRfLinkStatus(bool isAlive, int signalPct, int rssiDbm)
 {
-    emit onSiyiTelemetryData(stat);
+    emit onRfLinkStatus(isAlive, signalPct, rssiDbm);
 }
 
 void ABRFactory::handleSiyiLost()
@@ -333,7 +333,7 @@ void ABRFactory::stopCameraSocketAbr()
     if (_srtAdaptiveBitrateStreaming) {
         this->disconnect(this, &ABRFactory::onSrtCameraConnection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleQosCameraConnection);
         this->disconnect(this, &ABRFactory::onSrtC2Connection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleC2ConnectionStats);
-        this->disconnect(this, &ABRFactory::onSiyiTelemetryData, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleRemoteControllerStatus);
+        this->disconnect(this, &ABRFactory::onRfLinkStatus, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleRfLinkStatus);
         this->disconnect(this, &ABRFactory::onSiyiTelemetryLost, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleSiyiLinkLost);
         _srtAdaptiveBitrateStreaming->stop();
     }

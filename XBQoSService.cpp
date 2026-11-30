@@ -390,7 +390,12 @@ void XBQoSService::setupConnections()
                 else m_lastValidSiyiMs = -1;
             });
             connect(m_siyiHandler, &SiyiLinkHandler::onSiyiLinkLost, this, [this]() { m_lastValidSiyiMs = -1; });
-            connect(m_siyiHandler, &SiyiLinkHandler::onSiyiLinkUpdated, m_abrFactory, &ABRFactory::handleSiyiData);
+            // Điểm nối duy nhất biết cả hai bên: handler phát struct, factory chỉ
+            // nhận ba field engine cần. Nhờ vậy srt/ không phải include kiểu của dev/.
+            connect(m_siyiHandler, &SiyiLinkHandler::onSiyiLinkUpdated, m_abrFactory,
+                    [this](const RemoteControllerStatus &stat) {
+                        m_abrFactory->handleRfLinkStatus(stat.isAlive, stat.signal, stat.rssi);
+                    });
             connect(m_siyiHandler, &SiyiLinkHandler::onSiyiLinkLost, m_abrFactory, &ABRFactory::handleSiyiLost);
         }
         if (m_networkHandler) connect(m_networkHandler, &NetworkHandler::onQosDataReceived, this,

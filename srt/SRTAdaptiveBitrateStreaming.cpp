@@ -602,11 +602,11 @@ const RfEnvironment& SRTAdaptiveBitrateStreaming::getRfEnvironment(double rssi) 
     return RF_ENVIRONMENTS[RF_ENVIRONMENT_COUNT - 1];
 }
 
-void SRTAdaptiveBitrateStreaming::handleRemoteControllerStatus(const RemoteControllerStatus &stat)
+void SRTAdaptiveBitrateStreaming::handleRfLinkStatus(bool isAlive, int signalPct, int rssiDbm)
 {
     if (!m_isRunning) return;
-    if (!stat.isAlive || stat.signal <= 0 || stat.signal > 100 ||
-        stat.rssi >= 0 || stat.rssi < -120) {
+    if (!isAlive || signalPct <= 0 || signalPct > 100 ||
+        rssiDbm >= 0 || rssiDbm < -120) {
         handleSiyiLinkLost();
         return;
     }
@@ -623,17 +623,17 @@ void SRTAdaptiveBitrateStreaming::handleRemoteControllerStatus(const RemoteContr
         m_latestStatusReason = "RF RESTORED (Waiting for QoS decision)";
         qInfo() << "[RF Environment] Valid SIYI RSSI restored; resuming ABR.";
     }
-    m_siyiStat = stat;
+    m_siyiAlive = true;
     m_hasSiyiTelemetry = true;
     m_lastSiyiPacketTime = QDateTime::currentMSecsSinceEpoch();
 
     // Sliding window median filter cho RSSI (5 mẫu) để lọc nhiễu tức thời
-    m_siyiRssiHistory.append(stat.rssi);
+    m_siyiRssiHistory.append(rssiDbm);
     if (m_siyiRssiHistory.size() > 5) {
         m_siyiRssiHistory.removeFirst();
     }
     m_smoothedRssi = calculateMedian(m_siyiRssiHistory);
-    m_smoothedSignal = stat.signal;
+    m_smoothedSignal = signalPct;
 
     // Schmitt hysteresis: weaken at the RF boundary immediately; strengthen
     // only 2 dBm above the boundary. Recovery uses the same region state.
@@ -748,7 +748,7 @@ void SRTAdaptiveBitrateStreaming::handleSiyiLinkLost()
                    << m_currentBitrateKbps << "kbps until valid RSSI returns (QoS and reductions remain active).";
     }
     m_hasSiyiTelemetry = false;
-    m_siyiStat.isAlive = false;
+    m_siyiAlive = false;
     m_siyiRssiHistory.clear();
     m_clearSinceMs = 0;
     m_consecutiveZeroLossCount = 0;
@@ -814,7 +814,7 @@ unsigned int SRTAdaptiveBitrateStreaming::effectiveAbrCeiling(unsigned int profi
 {
     unsigned int ceiling = qMin(profileCeiling, m_bandwidthCapKbps);
     if (m_lastCongestedBitrate > 0) ceiling = qMin(ceiling, m_lastCongestedBitrate);
-    if (m_hasSiyiTelemetry && m_siyiStat.isAlive && m_currentEnvCeiling > 0)
+    if (m_hasSiyiTelemetry && m_siyiAlive && m_currentEnvCeiling > 0)
         ceiling = qMin(ceiling, m_currentEnvCeiling);
     if (m_serialConnected) {
         if (m_c2RateTracker.ceiling == 0) return 0;
@@ -839,7 +839,7 @@ unsigned int SRTAdaptiveBitrateStreaming::calculateNetworkPartitionCeiling(doubl
     }
 
     // 2. Physical RF environment ceiling (dựa trên môi trường sóng SIYI HM30):
-    if (m_hasSiyiTelemetry && m_siyiStat.isAlive && m_currentEnvCeiling > 0) {
+    if (m_hasSiyiTelemetry && m_siyiAlive && m_currentEnvCeiling > 0) {
         partitionCeiling = qMin(partitionCeiling, m_currentEnvCeiling);
     }
 

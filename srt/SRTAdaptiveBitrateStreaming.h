@@ -10,13 +10,6 @@
 #include "../common/IAdaptiveBitrateStreaming.h"
 #include "../common/PeerStat.h"
 #include "../common/ABRConfigs.h"
-// RemoteControllerStatus: cùng struct, khác đường dẫn giữa hai repo.
-// xbfirm dùng settings/GeneralConfigs.h; xqs dùng dev/RemoteControllerStatus.h.
-#ifdef XBFIRM
-    #include "GeneralConfigs.h"
-#else
-    #include "../dev/RemoteControllerStatus.h"
-#endif
 #include "../common/C2BitrateGuard.h"
 #include "SRTRecoveryState.h"
 #include <QElapsedTimer>
@@ -98,7 +91,18 @@ public slots:
     void handleQosCameraConnection(const QVector<PeerStat> &peers);
     void handleC2ConnectionStats(const QVector<PeerStat> &peers);
     void setSerialConnected(bool connected);
-    void handleRemoteControllerStatus(const RemoteControllerStatus &stat);
+    /// Một mẫu trạng thái link RF, tách thành ba field engine thực sự dùng.
+    ///
+    /// Cố ý KHÔNG nhận RemoteControllerStatus: engine nằm ở srt/ (tầng thuật
+    /// toán), struct đó do dev/SiyiLinkHandler sinh ra, nên include nó sẽ buộc
+    /// tầng lõi phụ thuộc tầng I/O. Ba field dưới là toàn bộ những gì engine
+    /// đọc — chín field còn lại (sequence, bandwidth, frequency…) không được
+    /// dùng ở đâu trong file .cpp này.
+    ///
+    /// @param isAlive   false = mất link, engine xử lý như link lost
+    /// @param signalPct 0..100
+    /// @param rssiDbm   dBm, phải âm và >= -120
+    void handleRfLinkStatus(bool isAlive, int signalPct, int rssiDbm);
     void handleSiyiLinkLost();
     void onHeartbeatTimeout();
     void handleCameraReportedBitrate(int achievedKbps, int requestedKbps = 0);
@@ -229,7 +233,8 @@ private:
     qint64 m_lastDecisionLogMs = 0;
 
     // SIYI HM30 RF Telemetry & Environment State
-    RemoteControllerStatus m_siyiStat;
+    /// Chỉ isAlive cần lưu: signal/rssi đã nằm ở m_smoothedSignal / m_smoothedRssi.
+    bool m_siyiAlive = false;
     QVector<double> m_siyiRssiHistory;
     double m_smoothedRssi;
     int m_smoothedSignal;

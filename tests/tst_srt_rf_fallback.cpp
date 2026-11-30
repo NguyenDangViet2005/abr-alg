@@ -1,7 +1,15 @@
 #include <QtTest>
 #include "../srt/SRTAdaptiveBitrateStreaming.h"
+// Engine không còn include kiểu của tầng I/O; test tự lấy struct gốc ở đây.
+#include "../dev/RemoteControllerStatus.h"
 class RfFallbackTest : public QObject {
     Q_OBJECT
+    /// Gửi một mẫu RF qua API ba tham số của engine. Struct gốc do dev/ sở hữu,
+    /// engine chỉ nhận isAlive/signal/rssi nên test cũng đi qua đúng cửa đó.
+    static void sendRf(SRTAdaptiveBitrateStreaming &abr, const RemoteControllerStatus &s)
+    {
+        abr.handleRfLinkStatus(s.isAlive, s.signal, s.rssi);
+    }
 private slots:
     void initialBitrateUsesHealthyQos_data() {
         QTest::addColumn<double>("bandwidthMbps");
@@ -25,7 +33,7 @@ private slots:
         rf.isAlive = true;
         rf.signal = 100;
         rf.rssi = -30;
-        abr.handleRemoteControllerStatus(rf);
+        sendRf(abr, rf);
 
         PeerStat peer;
         peer.msRTT = rttMs;
@@ -56,7 +64,7 @@ private slots:
 
         const auto sample = [&](double bandwidth) {
             QTest::qWait(250);
-            abr.handleRemoteControllerStatus(rf);
+            sendRf(abr, rf);
             peer.mbpsBandwidth = bandwidth;
             peer.pktSentTotal += 100;
             abr.handleQosCameraConnection({peer});
@@ -97,7 +105,7 @@ private slots:
         peer.mbpsSendRate = 1.0; // Confirm that the startup target is actually carried.
 
         for (int i = 0; i < 25 && changes.size() < 2; ++i) {
-            abr.handleRemoteControllerStatus(rf);
+            sendRf(abr, rf);
             peer.pktSentTotal += 100;
             abr.handleQosCameraConnection({peer});
             if (changes.size() < 2) QTest::qWait(200);
@@ -123,12 +131,12 @@ private slots:
         peer.mbpsSendRate = 1;
 
         for (int i = 0; i < 3; ++i) {
-            abr.handleRemoteControllerStatus(rf);
+            sendRf(abr, rf);
             peer.pktSentTotal += 500;
             abr.handleQosCameraConnection({peer});
             if (i < 2) {
                 QTest::qWait(1200);
-                abr.handleRemoteControllerStatus(rf);
+                sendRf(abr, rf);
                 QTest::qWait(1200);
             }
         }
@@ -166,7 +174,7 @@ private slots:
         peer.mbpsSendRate = 0.25;
 
         const auto sample = [&]() {
-            abr.handleRemoteControllerStatus(rf);
+            sendRf(abr, rf);
             peer.pktSentTotal += 100;
             abr.handleQosCameraConnection({peer});
         };
@@ -175,7 +183,7 @@ private slots:
         QCOMPARE(changes.last().at(0).toUInt(), 250u);
 
         rf.rssi = -55;
-        for (int i = 0; i < 3; ++i) abr.handleRemoteControllerStatus(rf);
+        for (int i = 0; i < 3; ++i) sendRf(abr, rf);
         QCOMPARE(changes.size(), 1);
         peer.pktSndLossTotal += packetLoss;
 
@@ -196,7 +204,7 @@ private slots:
         QCOMPARE(changes.size(), 0); // No camera QoS: no fabricated startup.
         RemoteControllerStatus rf;
         rf.isAlive = true; rf.signal = 100; rf.rssi = 3;
-        abr.handleRemoteControllerStatus(rf);
+        sendRf(abr, rf);
         PeerStat p;
         p.peerAddress = "192.168.144.30"; p.peerPort = 49975;
         p.msRTT = 7; p.mbpsBandwidth = 4; p.mbpsSendRate = 0.1;
@@ -209,7 +217,7 @@ private slots:
         abr.onHeartbeatTimeout();
         QVERIFY(priority.isEmpty()); // Historical totals must not mean critical C2.
         QTest::qWait(2100);
-        rf.rssi = 1; abr.handleRemoteControllerStatus(rf);
+        rf.rssi = 1; sendRf(abr, rf);
         p.pktSentTotal += 100;
         abr.handleQosCameraConnection({p});
         for (const auto &change : changes) QVERIFY(change.at(0).toUInt() <= 100u);
@@ -220,14 +228,14 @@ private slots:
         abr.onHeartbeatTimeout();
         QCOMPARE(changes.last().at(0).toUInt(), 50u); // Watchdog can reduce without RSSI.
         rf.rssi = -60;
-        abr.handleRemoteControllerStatus(rf);
+        sendRf(abr, rf);
         p.pktSentTotal += 100;
         abr.handleQosCameraConnection({p});
         abr.onHeartbeatTimeout();
         // Recovery needs fresh baseline samples and a stable clear interval.
         for (int i = 0; i < 40 && changes.last().at(0).toUInt() <= 50u; ++i) {
             QTest::qWait(250);
-            abr.handleRemoteControllerStatus(rf);
+            sendRf(abr, rf);
             p.pktSentTotal += 100;
             abr.handleQosCameraConnection({p});
         }

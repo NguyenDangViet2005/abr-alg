@@ -27,7 +27,10 @@ public slots:
     void startCameraSocketAbr();
     void stopCameraSocketAbr();
     void handleC2Data(const QVector<PeerStat> &peers);
-    void handleSiyiData(const RemoteControllerStatus &stat);
+    /// Ba field RF nhận từ linkage ngoài. ABRFactory chỉ chuyển tiếp xuống
+    /// engine SRT và KHÔNG giữ struct gốc, để tầng lõi (srt/) không phải
+    /// include kiểu dữ liệu của tầng I/O (dev/).
+    void handleRfLinkStatus(bool isAlive, int signalPct, int rssiDbm);
     void handleSiyiLost();
 
     // Creates one XBAdaptiveBitrateStreaming per interface and connects it back.
@@ -99,7 +102,7 @@ signals:
     // so the pair reads as one SRT family; the "C2" vocabulary matches the rest of
     // this repo (NetworkHandler::onC2DataReceived, handleC2Data, handleC2ConnectionStats).
     void onSrtC2Connection(const QVector<PeerStat> &peers);
-    void onSiyiTelemetryData(const RemoteControllerStatus &stat);
+    void onRfLinkStatus(bool isAlive, int signalPct, int rssiDbm);
     void onSiyiTelemetryLost();
 
     // The bitrate the PRIMARY interface wants, for the camera. Distinct from

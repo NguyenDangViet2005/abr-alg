@@ -1,5 +1,7 @@
 #include <QtTest>
 #include "../srt/SRTAdaptiveBitrateStreaming.h"
+// Engine không còn include kiểu của tầng I/O; test tự lấy struct gốc ở đây.
+#include "../dev/RemoteControllerStatus.h"
 #include "../ABRFactory.h"
 
 class SrtRecoveryTest : public QObject
@@ -16,11 +18,19 @@ class SrtRecoveryTest : public QObject
         return s;
     }
 
+    /// Gửi một mẫu RF qua API ba tham số. rf() trả struct mới mỗi lần gọi, nên
+    /// tách ra một biến thay vì gọi ba lần trong cùng biểu thức.
+    static void sendRf(SRTAdaptiveBitrateStreaming &abr, const RemoteControllerStatus &s)
+    {
+        abr.handleRfLinkStatus(s.isAlive, s.signal, s.rssi);
+    }
+    static void sendRf(SRTAdaptiveBitrateStreaming &abr) { sendRf(abr, rf()); }
+
     static PeerStat prepare(SRTAdaptiveBitrateStreaming &abr)
     {
         abr.start();
         abr.m_heartbeatTimer->stop();
-        abr.handleRemoteControllerStatus(rf());
+        sendRf(abr);
         PeerStat peer;
         peer.peerAddress = "camera";
         peer.peerPort = 1234;
@@ -400,7 +410,7 @@ private slots:
         auto peer = prepare(abr);
         auto strongRf = rf();
         strongRf.rssi = -65;
-        for (int i = 0; i < 5; ++i) abr.handleRemoteControllerStatus(strongRf);
+        for (int i = 0; i < 5; ++i) sendRf(abr, strongRf);
         QCOMPARE(abr.m_currentEnvCeiling, 3000u);
         abr.setSerialConnected(true);
         const auto nowMs = abr.m_c2RateClock.elapsed();
@@ -457,7 +467,7 @@ private slots:
         auto peer = prepare(abr);
         abr.m_lastCongestedBitrate = 1000;
         abr.handleSiyiLinkLost();
-        abr.handleRemoteControllerStatus(rf());
+        sendRf(abr);
         sample(abr, peer);
         QVERIFY(abr.m_rfRecoveryRampActive);
         QCOMPARE(abr.m_lastCongestedBitrate, 1000u);
@@ -729,11 +739,11 @@ private slots:
         auto peer = prepare(abr);
         auto weaker = rf();
         weaker.rssi = -70;
-        for (int i = 0; i < 5; ++i) abr.handleRemoteControllerStatus(weaker);
+        for (int i = 0; i < 5; ++i) sendRf(abr, weaker);
         QCOMPARE(abr.m_currentEnvCeiling, 2000u);
         auto strong = rf();
         strong.rssi = -65;
-        for (int i = 0; i < 5; ++i) abr.handleRemoteControllerStatus(strong);
+        for (int i = 0; i < 5; ++i) sendRf(abr, strong);
         QCOMPARE(abr.m_currentEnvCeiling, 3000u);
         ready(abr);
         peer.mbpsBandwidth = 8.0;
@@ -743,7 +753,7 @@ private slots:
         QVERIFY(abr.m_recovery.awaitingFeedback());
 
         ready(abr);
-        for (int i = 0; i < 3; ++i) abr.handleRemoteControllerStatus(rf());
+        for (int i = 0; i < 3; ++i) sendRf(abr);
         QCOMPARE(abr.m_currentEnvCeiling, 5000u);
         QVERIFY(abr.m_recovery.awaitingFeedback());
         sample(abr, peer);
