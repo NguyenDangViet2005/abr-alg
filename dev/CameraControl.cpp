@@ -1,5 +1,5 @@
 #include "CameraControl.h"
-#include "ABRConfigs.h"
+#include "../common/ABRConfigs.h"
 
 #include <QNetworkRequest>
 #include <QNetworkReply>

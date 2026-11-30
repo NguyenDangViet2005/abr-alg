@@ -1,11 +1,11 @@
 #include <QCoreApplication>
 #include <QCommandLineParser>
 #include "XBQoSService.h"
-#include "ABRConfigs.h"
-#include "SRTPeerStat.h"
-#include "RouterInterfaceStat.h"
+#include "common/ABRConfigs.h"
+#include "common/PeerStat.h"
+#include "mptcp/RouterInterfaceStat.h"
 #include "dev/LogUploader.h"
-#include "SiyiLinkStat.h"
+#include "dev/RemoteControllerStatus.h"
 #ifdef Q_OS_UNIX
 #include <QSocketNotifier>
 #include <unistd.h>
@@ -95,9 +95,9 @@ int main(int argc, char *argv[])
         return 2;
     }
 
-    qRegisterMetaType<SRTPeerStat>("SRTPeerStat");
-    qRegisterMetaType<QVector<SRTPeerStat>>("QVector<SRTPeerStat>");
-    qRegisterMetaType<SiyiLinkStat>("SiyiLinkStat");
+    qRegisterMetaType<PeerStat>("PeerStat");
+    qRegisterMetaType<QVector<PeerStat>>("QVector<PeerStat>");
+    qRegisterMetaType<RemoteControllerStatus>("RemoteControllerStatus");
 
     // Registered for the same reason as the two above, even though the
     // router-row connections are currently DIRECT (handler, factory and the

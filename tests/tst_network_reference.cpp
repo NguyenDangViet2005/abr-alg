@@ -10,7 +10,7 @@
 // deterministic logic: anchor seeding, the haversine move gate, and the strength
 // regression. The project rule is that the user builds; this file must be correct.
 
-#include "../NetworkReference.h"
+#include "../mptcp/NetworkReference.h"
 #include <cstdio>
 #include <cmath>
 

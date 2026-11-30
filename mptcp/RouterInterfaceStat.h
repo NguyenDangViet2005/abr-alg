@@ -35,7 +35,7 @@ enum class ConnType : int {
 
 // One VIDEO or C2 row from the router — its own per-interface view of the link.
 //
-// Distinct from SRTPeerStat, which describes the SRT stream as measured by
+// Distinct from PeerStat, which describes the SRT stream as measured by
 // XBSRTFactory on port 12345. These are the ROUTER's measurements, one row per
 // interface, arriving on port 12346. The two describe different things at
 // different rates and are deliberately NOT merged into one struct.

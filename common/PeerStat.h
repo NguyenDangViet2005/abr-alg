@@ -1,10 +1,16 @@
-#ifndef SRTPEERSTAT_H
-#define SRTPEERSTAT_H
+#ifndef PEERSTAT_H
+#define PEERSTAT_H
 
 #include <QString>
 #include <QMetaType>
 
-struct SRTPeerStat {
+// Số liệu một peer SRT, do XBSRTFactory đo rồi đẩy sang. Dùng chung cho cả
+// engine SRT (camera + C2) và phần router MPTCP, nên nằm ở common/ chứ không
+// phải srt/.
+//
+// Đổi tên từ PeerStat (2026-11-30) vì chữ "SRT" trong tên gợi sai: struct
+// này xuất hiện trong chữ ký của cả hai engine.
+struct PeerStat {
     QString peerAddress;
     int peerPort = 0;
     qint64 msTimeStamp = 0;
@@ -24,6 +30,6 @@ struct SRTPeerStat {
     bool isC2Only = false;
 };
 
-Q_DECLARE_METATYPE(SRTPeerStat)
+Q_DECLARE_METATYPE(PeerStat)
 
-#endif // SRTPEERSTAT_H
+#endif // PEERSTAT_H

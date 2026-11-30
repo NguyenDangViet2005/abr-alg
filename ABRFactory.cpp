@@ -1,6 +1,6 @@
 #include "ABRFactory.h"
-#include "XBAdaptiveBitrateStreaming.h"
-#include "ABRSwitchAdopt.h"   // abrSwitchDebounced — switch anti-jitter predicate
+#include "../mptcp/XBAdaptiveBitrateStreaming.h"
+#include "../mptcp/ABRSwitchAdopt.h"   // abrSwitchDebounced — switch anti-jitter predicate
 #include <QDebug>
 
 ABRFactory* ABRFactory::_instance = nullptr;
@@ -37,22 +37,22 @@ void ABRFactory::startCameraSocketAbr()
 
     this->disconnect(this, &ABRFactory::onSrtCameraConnection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleQosCameraConnection);
     this->disconnect(this, &ABRFactory::onSrtC2Connection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleC2ConnectionStats);
-    this->disconnect(this, &ABRFactory::onSiyiTelemetryData, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleSiyiLinkStat);
+    this->disconnect(this, &ABRFactory::onSiyiTelemetryData, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleRemoteControllerStatus);
     this->disconnect(this, &ABRFactory::onSiyiTelemetryLost, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleSiyiLinkLost);
 
     this->connect(this, &ABRFactory::onSrtCameraConnection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleQosCameraConnection);
     this->connect(this, &ABRFactory::onSrtC2Connection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleC2ConnectionStats);
-    this->connect(this, &ABRFactory::onSiyiTelemetryData, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleSiyiLinkStat);
+    this->connect(this, &ABRFactory::onSiyiTelemetryData, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleRemoteControllerStatus);
     this->connect(this, &ABRFactory::onSiyiTelemetryLost, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleSiyiLinkLost);
 
     _srtAdaptiveBitrateStreaming->start();
 }
 
-void ABRFactory::handleC2Data(const QVector<SRTPeerStat> &peers)
+void ABRFactory::handleC2Data(const QVector<PeerStat> &peers)
 {
     // The monitor uses relay metadata for peer identity and cumulative counters.
     if (qEnvironmentVariableIntValue("XB_QOS_MONITOR_TELEMETRY") == 1 && !peers.isEmpty()) {
-        const SRTPeerStat &p = peers.first();
+        const PeerStat &p = peers.first();
         qDebug().noquote() << QString("[XB_MONITOR] [ABRFactory][C2] relay peers=%1 first=%2:%3 rtt=%4ms retrans=%5 drop=%6")
                                   .arg(peers.size())
                                   .arg(p.peerAddress)
@@ -316,7 +316,7 @@ void ABRFactory::handleCameraReportedBitrate(int achievedKbps)
     }
 }
 
-void ABRFactory::handleSiyiData(const SiyiLinkStat &stat)
+void ABRFactory::handleSiyiData(const RemoteControllerStatus &stat)
 {
     emit onSiyiTelemetryData(stat);
 }
@@ -333,7 +333,7 @@ void ABRFactory::stopCameraSocketAbr()
     if (_srtAdaptiveBitrateStreaming) {
         this->disconnect(this, &ABRFactory::onSrtCameraConnection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleQosCameraConnection);
         this->disconnect(this, &ABRFactory::onSrtC2Connection, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleC2ConnectionStats);
-        this->disconnect(this, &ABRFactory::onSiyiTelemetryData, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleSiyiLinkStat);
+        this->disconnect(this, &ABRFactory::onSiyiTelemetryData, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleRemoteControllerStatus);
         this->disconnect(this, &ABRFactory::onSiyiTelemetryLost, _srtAdaptiveBitrateStreaming, &SRTAdaptiveBitrateStreaming::handleSiyiLinkLost);
         _srtAdaptiveBitrateStreaming->stop();
     }

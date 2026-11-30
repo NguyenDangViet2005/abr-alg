@@ -1,4 +1,4 @@
-#include "../C2BitrateGuard.h"
+#include "../common/C2BitrateGuard.h"
 #include <cassert>
 #include <iostream>
 

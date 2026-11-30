@@ -6,11 +6,11 @@
 #include <QHash>
 #include <QStringList>
 #include <QElapsedTimer>
-#include "ABRConfigs.h"
-#include "ABRTuning.h"   // ABR_SWITCH_DEBOUNCE_MS
-#include "SRTAdaptiveBitrateStreaming.h"
-#include "SRTPeerStat.h"
-#include "RouterInterfaceStat.h"
+#include "../common/ABRConfigs.h"
+#include "../common/ABRTuning.h"   // ABR_SWITCH_DEBOUNCE_MS
+#include "../srt/SRTAdaptiveBitrateStreaming.h"
+#include "../common/PeerStat.h"
+#include "../mptcp/RouterInterfaceStat.h"
 
 class XBAdaptiveBitrateStreaming;
 
@@ -26,8 +26,8 @@ public:
 public slots:
     void startCameraSocketAbr();
     void stopCameraSocketAbr();
-    void handleC2Data(const QVector<SRTPeerStat> &peers);
-    void handleSiyiData(const SiyiLinkStat &stat);
+    void handleC2Data(const QVector<PeerStat> &peers);
+    void handleSiyiData(const RemoteControllerStatus &stat);
     void handleSiyiLost();
 
     // Creates one XBAdaptiveBitrateStreaming per interface and connects it back.
@@ -94,12 +94,12 @@ public slots:
     int primaryBitrateForVideoRow(const RouterInterfaceStat &row) const;
 
 signals:
-    void onSrtCameraConnection(const QVector<SRTPeerStat> &peers);
+    void onSrtCameraConnection(const QVector<PeerStat> &peers);
     // SRT C2 QoS (prefix 9991 on UDP 12345). Named to mirror onSrtCameraConnection
     // so the pair reads as one SRT family; the "C2" vocabulary matches the rest of
     // this repo (NetworkHandler::onC2DataReceived, handleC2Data, handleC2ConnectionStats).
-    void onSrtC2Connection(const QVector<SRTPeerStat> &peers);
-    void onSiyiTelemetryData(const SiyiLinkStat &stat);
+    void onSrtC2Connection(const QVector<PeerStat> &peers);
+    void onSiyiTelemetryData(const RemoteControllerStatus &stat);
     void onSiyiTelemetryLost();
 
     // The bitrate the PRIMARY interface wants, for the camera. Distinct from

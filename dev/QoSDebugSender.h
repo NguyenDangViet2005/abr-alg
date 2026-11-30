@@ -6,7 +6,7 @@
 #include <QHostAddress>
 #include <QElapsedTimer>
 #include <QFile>
-#include "../RouterInterfaceStat.h"
+#include "../mptcp/RouterInterfaceStat.h"
 #include "QoSDebugProtocol.h"
 
 class QUdpSocket;

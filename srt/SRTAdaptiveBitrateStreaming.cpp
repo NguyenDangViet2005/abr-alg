@@ -1,5 +1,5 @@
 #include "SRTAdaptiveBitrateStreaming.h"
-#include "ABRConfigs.h"
+#include "../common/ABRConfigs.h"
 #include <algorithm>
 
 SRTAdaptiveBitrateStreaming::SRTAdaptiveBitrateStreaming(QObject *parent)
@@ -394,13 +394,13 @@ void SRTAdaptiveBitrateStreaming::setSerialConnected(bool connected)
     evaluateC2Quality();
 }
 
-void SRTAdaptiveBitrateStreaming::handleC2ConnectionStats(const QVector<SRTPeerStat> &peers)
+void SRTAdaptiveBitrateStreaming::handleC2ConnectionStats(const QVector<PeerStat> &peers)
 {
     if (!m_isRunning || peers.isEmpty()) return;
 
     std::vector<C2BitrateGuard::Peer> samples;
     bool explicitC2Only = false;
-    for (const SRTPeerStat &p : peers) {
+    for (const PeerStat &p : peers) {
         samples.push_back({(p.peerAddress + ':' + QString::number(p.peerPort)).toStdString(),
                            p.msRTT, p.pktRetransTotal, p.pktSndDropTotal, p.isC2Only});
         explicitC2Only = explicitC2Only || p.isC2Only;
@@ -602,7 +602,7 @@ const RfEnvironment& SRTAdaptiveBitrateStreaming::getRfEnvironment(double rssi) 
     return RF_ENVIRONMENTS[RF_ENVIRONMENT_COUNT - 1];
 }
 
-void SRTAdaptiveBitrateStreaming::handleSiyiLinkStat(const SiyiLinkStat &stat)
+void SRTAdaptiveBitrateStreaming::handleRemoteControllerStatus(const RemoteControllerStatus &stat)
 {
     if (!m_isRunning) return;
     if (!stat.isAlive || stat.signal <= 0 || stat.signal > 100 ||
@@ -757,7 +757,7 @@ void SRTAdaptiveBitrateStreaming::handleSiyiLinkLost()
     m_latestStatusReason = "RF UNAVAILABLE (QoS active; increases frozen)";
 }
 
-void SRTAdaptiveBitrateStreaming::handleQosCameraConnection(const QVector<SRTPeerStat> &peers)
+void SRTAdaptiveBitrateStreaming::handleQosCameraConnection(const QVector<PeerStat> &peers)
 {
     if (!m_isRunning || peers.isEmpty()) {
         return;
@@ -775,7 +775,7 @@ void SRTAdaptiveBitrateStreaming::handleQosCameraConnection(const QVector<SRTPee
     m_lastCameraQosTime = QDateTime::currentMSecsSinceEpoch();
 
     QStringList peerIds;
-    for (const SRTPeerStat &peer : peers)
+    for (const PeerStat &peer : peers)
         peerIds.append(peer.peerAddress + ':' + QString::number(peer.peerPort));
     peerIds.sort();
     const QString peerSet = peerIds.join(',');
@@ -793,7 +793,7 @@ void SRTAdaptiveBitrateStreaming::handleQosCameraConnection(const QVector<SRTPee
     }
     m_cameraPeerSet = peerSet;
 
-    for (const SRTPeerStat &peer : peers) {
+    for (const PeerStat &peer : peers) {
         worstRtt = qMax(worstRtt, peer.msRTT);
         if (peer.mbpsBandwidth > 0.0) {
             totalBandwidth += peer.mbpsBandwidth;

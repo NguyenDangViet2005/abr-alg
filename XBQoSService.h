@@ -4,9 +4,9 @@
 #include <QObject>
 #include <QElapsedTimer>
 #include <QStringList>
-#include "VideoResolutionAdapter.h"
-#include "C2BitrateGuard.h"
-#include "ABRConfigs.h"   // → ABRTuning.h (ABR_HEADROOM_FACTOR_PCT headroom default)
+#include "dev/VideoResolutionAdapter.h"
+#include "../common/C2BitrateGuard.h"
+#include "../common/ABRConfigs.h"   // → ABRTuning.h (ABR_HEADROOM_FACTOR_PCT headroom default)
 
 class ABRFactory;
 class NetworkHandler;

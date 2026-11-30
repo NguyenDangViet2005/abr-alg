@@ -9,7 +9,7 @@
 // Build (adjust for your compiler):
 //   g++ -std=c++17 -I.. tst_abr_switch_adopt.cpp -o tst_abr_switch_adopt
 
-#include "../ABRSwitchAdopt.h"
+#include "../mptcp/ABRSwitchAdopt.h"
 #include <cstdio>
 
 static int g_failures = 0;

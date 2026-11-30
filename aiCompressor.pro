@@ -7,25 +7,25 @@ TEMPLATE = app
 TARGET = aiCompressor
 
 HEADERS += \
-    C2BitrateGuard.h \
-    ABRConfigs.h \
-    ABRGpsMove.h \
-    ABRJitter.h \
-    ABRLossBand.h \
-    ABRRampStep.h \
-    ABRScoreCliff.h \
-    ABRTuning.h \
+    common/C2BitrateGuard.h \
+    common/ABRConfigs.h \
+    mptcp/ABRGpsMove.h \
+    mptcp/ABRJitter.h \
+    mptcp/ABRLossBand.h \
+    mptcp/ABRRampStep.h \
+    mptcp/ABRScoreCliff.h \
+    common/ABRTuning.h \
     ABRFactory.h \
-    IAdaptiveBitrateStreaming.h \
-    NetworkReference.h \
-    RouterInterfaceStat.h \
-    SRTAdaptiveBitrateStreaming.h \
-    SRTRecoveryState.h \
-    SRTTuning.h \
-    SRTPeerStat.h \
-    SiyiLinkStat.h \
-    VideoResolutionAdapter.h \
-    XBAdaptiveBitrateStreaming.h \
+    common/IAdaptiveBitrateStreaming.h \
+    mptcp/NetworkReference.h \
+    mptcp/RouterInterfaceStat.h \
+    srt/SRTAdaptiveBitrateStreaming.h \
+    srt/SRTRecoveryState.h \
+    srt/SRTTuning.h \
+    common/PeerStat.h \
+    dev/RemoteControllerStatus.h \
+    dev/VideoResolutionAdapter.h \
+    mptcp/XBAdaptiveBitrateStreaming.h \
     XBQoSService.h \
     dev/CameraControl.h \
     dev/NetworkHandler.h \
@@ -38,12 +38,12 @@ HEADERS += \
 SOURCES += \
     main.cpp \
     ABRFactory.cpp \
-    IAdaptiveBitrateStreaming.cpp \
-    NetworkReference.cpp \
-    SRTAdaptiveBitrateStreaming.cpp \
-    SRTPeerStat.cpp \
-    VideoResolutionAdapter.cpp \
-    XBAdaptiveBitrateStreaming.cpp \
+    common/IAdaptiveBitrateStreaming.cpp \
+    mptcp/NetworkReference.cpp \
+    srt/SRTAdaptiveBitrateStreaming.cpp \
+    common/PeerStat.cpp \
+    dev/VideoResolutionAdapter.cpp \
+    mptcp/XBAdaptiveBitrateStreaming.cpp \
     XBQoSService.cpp \
     dev/CameraControl.cpp \
     dev/NetworkHandler.cpp \
@@ -52,3 +52,7 @@ SOURCES += \
     dev/QoSDebugSender.cpp \
     dev/RouterNetworkHandler.cpp \
     dev/SiyiLinkHandler.cpp
+
+# Sau refactor 2026-11-30: cho phép include phẳng khi cần, nhưng ưu tiên đường
+# dẫn tương đối tường minh trong code.
+INCLUDEPATH += common srt mptcp

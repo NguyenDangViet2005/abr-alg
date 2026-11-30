@@ -1,5 +1,5 @@
 #include <QtTest>
-#include "../SRTAdaptiveBitrateStreaming.h"
+#include "../srt/SRTAdaptiveBitrateStreaming.h"
 class RfFallbackTest : public QObject {
     Q_OBJECT
 private slots:
@@ -21,13 +21,13 @@ private slots:
         QSignalSpy changes(&abr, &IAdaptiveBitrateStreaming::bitrateChanged);
         abr.start();
 
-        SiyiLinkStat rf;
+        RemoteControllerStatus rf;
         rf.isAlive = true;
         rf.signal = 100;
         rf.rssi = -30;
-        abr.handleSiyiLinkStat(rf);
+        abr.handleRemoteControllerStatus(rf);
 
-        SRTPeerStat peer;
+        PeerStat peer;
         peer.msRTT = rttMs;
         peer.mbpsBandwidth = bandwidthMbps;
         peer.mbpsSendRate = 0.2;
@@ -44,11 +44,11 @@ private slots:
         abr.setMaxAbrBitrate(400);
         abr.start();
 
-        SiyiLinkStat rf;
+        RemoteControllerStatus rf;
         rf.isAlive = true;
         rf.signal = 100;
         rf.rssi = -30;
-        SRTPeerStat peer;
+        PeerStat peer;
         peer.peerAddress = "192.168.144.30";
         peer.peerPort = 49975;
         peer.msRTT = 7;
@@ -56,7 +56,7 @@ private slots:
 
         const auto sample = [&](double bandwidth) {
             QTest::qWait(250);
-            abr.handleSiyiLinkStat(rf);
+            abr.handleRemoteControllerStatus(rf);
             peer.mbpsBandwidth = bandwidth;
             peer.pktSentTotal += 100;
             abr.handleQosCameraConnection({peer});
@@ -87,17 +87,17 @@ private slots:
         QSignalSpy changes(&abr, &IAdaptiveBitrateStreaming::bitrateChanged);
         abr.start();
 
-        SiyiLinkStat rf;
+        RemoteControllerStatus rf;
         rf.isAlive = true;
         rf.signal = 100;
         rf.rssi = -60;
-        SRTPeerStat peer;
+        PeerStat peer;
         peer.msRTT = 7;
         peer.mbpsBandwidth = 5;
         peer.mbpsSendRate = 1.0; // Confirm that the startup target is actually carried.
 
         for (int i = 0; i < 25 && changes.size() < 2; ++i) {
-            abr.handleSiyiLinkStat(rf);
+            abr.handleRemoteControllerStatus(rf);
             peer.pktSentTotal += 100;
             abr.handleQosCameraConnection({peer});
             if (changes.size() < 2) QTest::qWait(200);
@@ -113,22 +113,22 @@ private slots:
         QSignalSpy changes(&abr, &IAdaptiveBitrateStreaming::bitrateChanged);
         abr.start();
 
-        SiyiLinkStat rf;
+        RemoteControllerStatus rf;
         rf.isAlive = true;
         rf.signal = 100;
         rf.rssi = -50;
-        SRTPeerStat peer;
+        PeerStat peer;
         peer.msRTT = 7;
         peer.mbpsBandwidth = 6;
         peer.mbpsSendRate = 1;
 
         for (int i = 0; i < 3; ++i) {
-            abr.handleSiyiLinkStat(rf);
+            abr.handleRemoteControllerStatus(rf);
             peer.pktSentTotal += 500;
             abr.handleQosCameraConnection({peer});
             if (i < 2) {
                 QTest::qWait(1200);
-                abr.handleSiyiLinkStat(rf);
+                abr.handleRemoteControllerStatus(rf);
                 QTest::qWait(1200);
             }
         }
@@ -156,17 +156,17 @@ private slots:
         QSignalSpy changes(&abr, &IAdaptiveBitrateStreaming::bitrateChanged);
         abr.start();
 
-        SiyiLinkStat rf;
+        RemoteControllerStatus rf;
         rf.isAlive = true;
         rf.signal = 100;
         rf.rssi = -83;
-        SRTPeerStat peer;
+        PeerStat peer;
         peer.msRTT = 7;
         peer.mbpsBandwidth = bandwidthMbps;
         peer.mbpsSendRate = 0.25;
 
         const auto sample = [&]() {
-            abr.handleSiyiLinkStat(rf);
+            abr.handleRemoteControllerStatus(rf);
             peer.pktSentTotal += 100;
             abr.handleQosCameraConnection({peer});
         };
@@ -175,7 +175,7 @@ private slots:
         QCOMPARE(changes.last().at(0).toUInt(), 250u);
 
         rf.rssi = -55;
-        for (int i = 0; i < 3; ++i) abr.handleSiyiLinkStat(rf);
+        for (int i = 0; i < 3; ++i) abr.handleRemoteControllerStatus(rf);
         QCOMPARE(changes.size(), 1);
         peer.pktSndLossTotal += packetLoss;
 
@@ -194,10 +194,10 @@ private slots:
         abr.start();
         abr.onHeartbeatTimeout();
         QCOMPARE(changes.size(), 0); // No camera QoS: no fabricated startup.
-        SiyiLinkStat rf;
+        RemoteControllerStatus rf;
         rf.isAlive = true; rf.signal = 100; rf.rssi = 3;
-        abr.handleSiyiLinkStat(rf);
-        SRTPeerStat p;
+        abr.handleRemoteControllerStatus(rf);
+        PeerStat p;
         p.peerAddress = "192.168.144.30"; p.peerPort = 49975;
         p.msRTT = 7; p.mbpsBandwidth = 4; p.mbpsSendRate = 0.1;
         p.pktSentTotal = 100;
@@ -209,7 +209,7 @@ private slots:
         abr.onHeartbeatTimeout();
         QVERIFY(priority.isEmpty()); // Historical totals must not mean critical C2.
         QTest::qWait(2100);
-        rf.rssi = 1; abr.handleSiyiLinkStat(rf);
+        rf.rssi = 1; abr.handleRemoteControllerStatus(rf);
         p.pktSentTotal += 100;
         abr.handleQosCameraConnection({p});
         for (const auto &change : changes) QVERIFY(change.at(0).toUInt() <= 100u);
@@ -220,14 +220,14 @@ private slots:
         abr.onHeartbeatTimeout();
         QCOMPARE(changes.last().at(0).toUInt(), 50u); // Watchdog can reduce without RSSI.
         rf.rssi = -60;
-        abr.handleSiyiLinkStat(rf);
+        abr.handleRemoteControllerStatus(rf);
         p.pktSentTotal += 100;
         abr.handleQosCameraConnection({p});
         abr.onHeartbeatTimeout();
         // Recovery needs fresh baseline samples and a stable clear interval.
         for (int i = 0; i < 40 && changes.last().at(0).toUInt() <= 50u; ++i) {
             QTest::qWait(250);
-            abr.handleSiyiLinkStat(rf);
+            abr.handleRemoteControllerStatus(rf);
             p.pktSentTotal += 100;
             abr.handleQosCameraConnection({p});
         }

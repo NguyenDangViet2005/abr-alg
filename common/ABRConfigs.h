@@ -2,9 +2,9 @@
 #define ABRCONFIGS_H
 
 // Hạ tầng (infrastructure) cho XBQoSService: port / host / path / debug.
-// Router tuning: ABRTuning.h. SRT tuning: SRTTuning.h.
+// Router tuning: common/ABRTuning.h. SRT tuning: srt/SRTTuning.h.
 #include "ABRTuning.h"
-#include "SRTTuning.h"
+#include "../srt/SRTTuning.h"
 
 // ── SRT QoS UDP listener ──
 // UDP port for receiving QoS connection stats from an external XBSRTFactory.
@@ -32,7 +32,7 @@
 #define CAMERA_VIDEO_RESTART_PATH "/connections/video/restart"
 
 // ── ABR aliases / SRT plumbing ──
-// Router default only. SRT has an independent ceiling in SRTTuning.h.
+// Router default only. SRT has an independent ceiling in srt/SRTTuning.h.
 #define ABR_DEFAULT_MAX_ABR_BITRATE           ABR_MAX_BITRATE_KBPS
 #define ABR_DEFAULT_ENABLE_MULTILINK          true
 #define ABR_DEFAULT_C2_STRICT_VIDEO_CUTOFF    false

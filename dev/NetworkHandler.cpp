@@ -57,7 +57,7 @@ void NetworkHandler::parsePrefixDatagram(const QByteArray &data)
     const bool isCamera = (prefix == QOS_CAMERA_PREFIX);
     if (!isCamera && prefix != QOS_C2_PREFIX) return;
 
-    QVector<SRTPeerStat> peers;
+    QVector<PeerStat> peers;
     const QList<QByteArray> entries = data.mid(STREAM_PREFIX_LEN).split('#');
     for (const QByteArray &entry : entries) {
         if (entry.isEmpty()) continue;
@@ -74,7 +74,7 @@ void NetworkHandler::parsePrefixDatagram(const QByteArray &data)
     }
 }
 
-SRTPeerStat NetworkHandler::parsePeerEntry(const QString &entry)
+PeerStat NetworkHandler::parsePeerEntry(const QString &entry)
 {
     // Positional: addr;port;ts;pktSent;pktRecv;lossSnd;lossRcv;retrans;byteSent;byteRecv;rateSend;rateRecv;rtt;bw;dropSnd;dropRcv
     const QStringList f = entry.split(';');
@@ -96,7 +96,7 @@ SRTPeerStat NetworkHandler::parsePeerEntry(const QString &entry)
         return {};
     }
 
-    SRTPeerStat stat;
+    PeerStat stat;
     stat.peerAddress      = f[0];
     stat.peerPort         = f[1].toInt();
     stat.msTimeStamp      = f[2].toLongLong();

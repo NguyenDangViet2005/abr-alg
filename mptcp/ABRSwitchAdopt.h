@@ -1,7 +1,7 @@
 #ifndef ABRSWITCHADOPT_H
 #define ABRSWITCHADOPT_H
 
-#include "ABRTuning.h"
+#include "../common/ABRTuning.h"
 
 // ══════════════════════════════════════════════════════════════════════════
 //  ABRSwitchAdopt.h — primary-role bitrate ADOPT decision math

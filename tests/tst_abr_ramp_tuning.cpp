@@ -10,8 +10,8 @@
 //
 // The project rule is that the user builds; this file only has to be correct.
 
-#include "../ABRJitter.h"
-#include "../ABRRampStep.h"
+#include "../mptcp/ABRJitter.h"
+#include "../mptcp/ABRRampStep.h"
 #include <cstdio>
 
 static int g_failures = 0;

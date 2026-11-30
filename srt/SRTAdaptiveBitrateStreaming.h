@@ -7,11 +7,17 @@
 #include <QTimer>
 #include <QVector>
 #include <QtMath>
-#include "IAdaptiveBitrateStreaming.h"
-#include "SRTPeerStat.h"
-#include "ABRConfigs.h"
-#include "SiyiLinkStat.h"
-#include "C2BitrateGuard.h"
+#include "../common/IAdaptiveBitrateStreaming.h"
+#include "../common/PeerStat.h"
+#include "../common/ABRConfigs.h"
+// RemoteControllerStatus: cùng struct, khác đường dẫn giữa hai repo.
+// xbfirm dùng settings/GeneralConfigs.h; xqs dùng dev/RemoteControllerStatus.h.
+#ifdef XBFIRM
+    #include "GeneralConfigs.h"
+#else
+    #include "../dev/RemoteControllerStatus.h"
+#endif
+#include "../common/C2BitrateGuard.h"
 #include "SRTRecoveryState.h"
 #include <QElapsedTimer>
 
@@ -89,10 +95,10 @@ public:
     unsigned int currentBitrate() const { return m_currentBitrateKbps; }
 
 public slots:
-    void handleQosCameraConnection(const QVector<SRTPeerStat> &peers);
-    void handleC2ConnectionStats(const QVector<SRTPeerStat> &peers);
+    void handleQosCameraConnection(const QVector<PeerStat> &peers);
+    void handleC2ConnectionStats(const QVector<PeerStat> &peers);
     void setSerialConnected(bool connected);
-    void handleSiyiLinkStat(const SiyiLinkStat &stat);
+    void handleRemoteControllerStatus(const RemoteControllerStatus &stat);
     void handleSiyiLinkLost();
     void onHeartbeatTimeout();
     void handleCameraReportedBitrate(int achievedKbps, int requestedKbps = 0);
@@ -223,7 +229,7 @@ private:
     qint64 m_lastDecisionLogMs = 0;
 
     // SIYI HM30 RF Telemetry & Environment State
-    SiyiLinkStat m_siyiStat;
+    RemoteControllerStatus m_siyiStat;
     QVector<double> m_siyiRssiHistory;
     double m_smoothedRssi;
     int m_smoothedSignal;

@@ -1,7 +1,7 @@
 #ifndef ABRJITTER_H
 #define ABRJITTER_H
 
-#include "ABRTuning.h"
+#include "../common/ABRTuning.h"
 #include <cmath>
 
 // ══════════════════════════════════════════════════════════════════════════

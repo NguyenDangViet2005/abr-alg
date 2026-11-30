@@ -2,7 +2,7 @@
 #define NETWORKREFERENCE_H
 
 #include <QElapsedTimer>
-#include "ABRTuning.h"   // ABR_STRENGTH_STALE_MS / _CONFIRM_TICKS
+#include "../common/ABRTuning.h"   // ABR_STRENGTH_STALE_MS / _CONFIRM_TICKS
 
 // Per-interface environment reference for the ABR's ceiling gate: radio strength
 // (packet 603) AND position (packet 604).

@@ -1,5 +1,5 @@
 #include <QtTest>
-#include "../SRTAdaptiveBitrateStreaming.h"
+#include "../srt/SRTAdaptiveBitrateStreaming.h"
 #include "../ABRFactory.h"
 
 class SrtRecoveryTest : public QObject
@@ -7,21 +7,21 @@ class SrtRecoveryTest : public QObject
     Q_OBJECT
     static qint64 now() { return QDateTime::currentMSecsSinceEpoch(); }
 
-    static SiyiLinkStat rf()
+    static RemoteControllerStatus rf()
     {
-        SiyiLinkStat s;
+        RemoteControllerStatus s;
         s.isAlive = true;
         s.signal = 100;
         s.rssi = -50;
         return s;
     }
 
-    static SRTPeerStat prepare(SRTAdaptiveBitrateStreaming &abr)
+    static PeerStat prepare(SRTAdaptiveBitrateStreaming &abr)
     {
         abr.start();
         abr.m_heartbeatTimer->stop();
-        abr.handleSiyiLinkStat(rf());
-        SRTPeerStat peer;
+        abr.handleRemoteControllerStatus(rf());
+        PeerStat peer;
         peer.peerAddress = "camera";
         peer.peerPort = 1234;
         peer.msRTT = 7;
@@ -46,7 +46,7 @@ class SrtRecoveryTest : public QObject
         abr.m_cooldownUntilMs = 0;
     }
 
-    static void sample(SRTAdaptiveBitrateStreaming &abr, SRTPeerStat &peer)
+    static void sample(SRTAdaptiveBitrateStreaming &abr, PeerStat &peer)
     {
         peer.pktSentTotal += 100;
         abr.handleQosCameraConnection({peer});
@@ -400,7 +400,7 @@ private slots:
         auto peer = prepare(abr);
         auto strongRf = rf();
         strongRf.rssi = -65;
-        for (int i = 0; i < 5; ++i) abr.handleSiyiLinkStat(strongRf);
+        for (int i = 0; i < 5; ++i) abr.handleRemoteControllerStatus(strongRf);
         QCOMPARE(abr.m_currentEnvCeiling, 3000u);
         abr.setSerialConnected(true);
         const auto nowMs = abr.m_c2RateClock.elapsed();
@@ -410,7 +410,7 @@ private slots:
         QCOMPARE(abr.currentBitrate(), 250u);
         QCOMPARE(abr.effectiveAbrCeiling(6000), 250u);
 
-        SRTPeerStat c2;
+        PeerStat c2;
         c2.peerAddress = "control";
         c2.peerPort = 1235;
         c2.msRTT = 8;
@@ -457,7 +457,7 @@ private slots:
         auto peer = prepare(abr);
         abr.m_lastCongestedBitrate = 1000;
         abr.handleSiyiLinkLost();
-        abr.handleSiyiLinkStat(rf());
+        abr.handleRemoteControllerStatus(rf());
         sample(abr, peer);
         QVERIFY(abr.m_rfRecoveryRampActive);
         QCOMPARE(abr.m_lastCongestedBitrate, 1000u);
@@ -729,11 +729,11 @@ private slots:
         auto peer = prepare(abr);
         auto weaker = rf();
         weaker.rssi = -70;
-        for (int i = 0; i < 5; ++i) abr.handleSiyiLinkStat(weaker);
+        for (int i = 0; i < 5; ++i) abr.handleRemoteControllerStatus(weaker);
         QCOMPARE(abr.m_currentEnvCeiling, 2000u);
         auto strong = rf();
         strong.rssi = -65;
-        for (int i = 0; i < 5; ++i) abr.handleSiyiLinkStat(strong);
+        for (int i = 0; i < 5; ++i) abr.handleRemoteControllerStatus(strong);
         QCOMPARE(abr.m_currentEnvCeiling, 3000u);
         ready(abr);
         peer.mbpsBandwidth = 8.0;
@@ -743,7 +743,7 @@ private slots:
         QVERIFY(abr.m_recovery.awaitingFeedback());
 
         ready(abr);
-        for (int i = 0; i < 3; ++i) abr.handleSiyiLinkStat(rf());
+        for (int i = 0; i < 3; ++i) abr.handleRemoteControllerStatus(rf());
         QCOMPARE(abr.m_currentEnvCeiling, 5000u);
         QVERIFY(abr.m_recovery.awaitingFeedback());
         sample(abr, peer);

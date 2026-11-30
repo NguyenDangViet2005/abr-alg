@@ -1,7 +1,7 @@
 #ifndef ABRLOSSBAND_H
 #define ABRLOSSBAND_H
 
-#include "ABRTuning.h"
+#include "../common/ABRTuning.h"
 
 // ══════════════════════════════════════════════════════════════════════════
 //  ABRLossBand.h — Phase 11 (PORT DEVIATION): LOSS LADDER band math

@@ -103,7 +103,7 @@ void SiyiLinkHandler::handleUdpReadyRead()
         const QByteArray data = datagram.data();
         if (data.isEmpty()) continue;
 
-        SiyiLinkStat stat;
+        RemoteControllerStatus stat;
         if (parseResponse(data, stat)) {
             m_lastResponseTime = QDateTime::currentMSecsSinceEpoch();
             m_lastStat = stat;
@@ -124,7 +124,7 @@ void SiyiLinkHandler::handleUdpReadyRead()
     }
 }
 
-bool SiyiLinkHandler::parseResponse(const QByteArray &data, SiyiLinkStat &outStat)
+bool SiyiLinkHandler::parseResponse(const QByteArray &data, RemoteControllerStatus &outStat)
 {
     if (data.size() != SIYI_RESPONSE_LENGTH) {
         return false;

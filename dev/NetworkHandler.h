@@ -3,9 +3,9 @@
 
 #include <QObject>
 #include <QUdpSocket>
-#include "../SRTPeerStat.h"
+#include "../common/PeerStat.h"
 
-#include "../ABRConfigs.h"
+#include "../common/ABRConfigs.h"
 
 class NetworkHandler : public QObject
 {
@@ -18,15 +18,15 @@ public:
     void stop();
 
 signals:
-    void onQosDataReceived(const QVector<SRTPeerStat> &peers);
-    void onC2DataReceived(const QVector<SRTPeerStat> &peers);
+    void onQosDataReceived(const QVector<PeerStat> &peers);
+    void onC2DataReceived(const QVector<PeerStat> &peers);
 
 private slots:
     void handleUdpReadyRead();
 
 private:
     void parsePrefixDatagram(const QByteArray &data);
-    SRTPeerStat parsePeerEntry(const QString &entry);
+    PeerStat parsePeerEntry(const QString &entry);
     QUdpSocket *m_udpSocket;
 };
 

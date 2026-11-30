@@ -1,7 +1,7 @@
 #ifndef ABRSCORECLIFF_H
 #define ABRSCORECLIFF_H
 
-#include "ABRTuning.h"
+#include "../common/ABRTuning.h"
 
 // ══════════════════════════════════════════════════════════════════════════
 //  ABRScoreCliff.h — Phase 12 (PORT DEVIATION): score-cliff detection math

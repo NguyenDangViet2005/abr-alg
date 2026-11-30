@@ -4,8 +4,8 @@
 #include <QObject>
 #include <QUdpSocket>
 #include <QTimer>
-#include "../SiyiLinkStat.h"
-#include "../ABRConfigs.h"
+#include "RemoteControllerStatus.h"
+#include "../common/ABRConfigs.h"
 
 class SiyiLinkHandler : public QObject
 {
@@ -19,10 +19,10 @@ public:
                quint16 localPort = SIYI_LOCAL_DEFAULT_PORT);
     void stop();
 
-    const SiyiLinkStat& currentStat() const { return m_lastStat; }
+    const RemoteControllerStatus& currentStat() const { return m_lastStat; }
 
 signals:
-    void onSiyiLinkUpdated(const SiyiLinkStat &stat);
+    void onSiyiLinkUpdated(const RemoteControllerStatus &stat);
     void onSiyiLinkLost();
 
 private slots:
@@ -31,7 +31,7 @@ private slots:
     void checkLinkWatchdog();
 
 private:
-    bool parseResponse(const QByteArray &data, SiyiLinkStat &outStat);
+    bool parseResponse(const QByteArray &data, RemoteControllerStatus &outStat);
 
     QUdpSocket *m_udpSocket;
     QTimer *m_pollTimer;
@@ -41,7 +41,7 @@ private:
     quint16 m_auPort;
     quint16 m_localPort;
 
-    SiyiLinkStat m_lastStat;
+    RemoteControllerStatus m_lastStat;
     qint64 m_lastResponseTime;
     qint64 m_lastInvalidRfLogTime = 0;
     bool m_isLinkAlive;

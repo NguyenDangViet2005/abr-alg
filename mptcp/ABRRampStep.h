@@ -1,7 +1,7 @@
 #ifndef ABRRAMPSTEP_H
 #define ABRRAMPSTEP_H
 
-#include "ABRTuning.h"
+#include "../common/ABRTuning.h"
 
 // ══════════════════════════════════════════════════════════════════════════
 //  ABRRampStep.h — qdelay-aware ramp STEP math

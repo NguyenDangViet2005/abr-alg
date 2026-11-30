@@ -6,10 +6,10 @@
 #include <QVector>
 #include <QElapsedTimer>
 #include <QTimer>
-#include "IAdaptiveBitrateStreaming.h"
+#include "../common/IAdaptiveBitrateStreaming.h"
 #include "RouterInterfaceStat.h"
-#include "ABRConfigs.h"
-#include "ABRTuning.h"       // mọi tham số ABR (ABR_*) — xem ABRTuning.h
+#include "../common/ABRConfigs.h"
+#include "../common/ABRTuning.h"       // mọi tham số ABR (ABR_*) — xem ABRTuning.h
 #include "NetworkReference.h"
 
 // One ABR instance per interface, fed by the router's per-interface rows

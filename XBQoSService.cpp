@@ -14,7 +14,7 @@
 #include "dev/CameraControl.h"
 #include "dev/QoSDebugSender.h"
 #include "dev/SiyiLinkHandler.h"
-#include "ABRConfigs.h"
+#include "../common/ABRConfigs.h"
 
 XBQoSService::XBQoSService(QObject *parent)
     : QObject(parent)
@@ -228,7 +228,7 @@ void XBQoSService::setupConnections()
     };
     if (m_networkHandler) {
         connect(m_networkHandler, &NetworkHandler::onC2DataReceived, this,
-                [this, publishC2](const QVector<SRTPeerStat> &peers) {
+                [this, publishC2](const QVector<PeerStat> &peers) {
             if (!m_serialConnected) return;
             std::vector<C2BitrateGuard::Peer> samples;
             for (const auto &p : peers) {
@@ -336,7 +336,7 @@ void XBQoSService::setupConnections()
         if (m_networkHandler) {
             connect(m_networkHandler, &NetworkHandler::onQosDataReceived, m_abrFactory, &ABRFactory::onSrtCameraConnection);
             connect(m_networkHandler, &NetworkHandler::onC2DataReceived, this,
-                    [this](const QVector<SRTPeerStat> &peers) {
+                    [this](const QVector<PeerStat> &peers) {
                 if (m_serialConnected) m_abrFactory->handleC2Data(peers);
             });
         }
@@ -384,7 +384,7 @@ void XBQoSService::setupConnections()
             }
         }
         if (m_siyiHandler) {
-            connect(m_siyiHandler, &SiyiLinkHandler::onSiyiLinkUpdated, this, [this](const SiyiLinkStat &stat) {
+            connect(m_siyiHandler, &SiyiLinkHandler::onSiyiLinkUpdated, this, [this](const RemoteControllerStatus &stat) {
                 if (stat.isAlive && stat.signal > 0 && stat.signal <= 100 && stat.rssi < 0 && stat.rssi >= -120)
                     m_lastValidSiyiMs = m_c2Clock.elapsed();
                 else m_lastValidSiyiMs = -1;
