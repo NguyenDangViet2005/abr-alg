@@ -16,8 +16,8 @@ public:
         bool c2Only = false;
     };
     enum class State { Waiting, Healthy, Degraded, Critical, Stale, Recovering };
-    explicit C2BitrateGuard(int maximum = 4000, int floor = 250)
-        : maximum(roundDown(maximum)), floor(roundDown(std::min(floor, maximum))), ceiling(this->maximum) {}
+    explicit C2BitrateGuard(int maximum = 4000, int floor = 250, bool allowCutoff = true)
+        : maximum(roundDown(maximum)), floor(roundDown(std::min(floor, maximum))), ceiling(this->maximum), allowCutoff(allowCutoff) {}
     void receive(const std::vector<Peer> &peers, int64_t now, int current) {
         if (peers.empty()) return;
         tick(now);
@@ -57,7 +57,7 @@ public:
             // explicit C2-only request or persistent critical measurements.
             const bool cutoff = only || ceiling == 0 || criticalSamples >= criticalConfirmSamples;
             state = cutoff ? State::Critical : State::Degraded;
-            ceiling = cutoff ? 0 : std::min(ceiling, floor);
+            ceiling = cutoff && allowCutoff ? 0 : std::min(ceiling, floor);
             healthySince = -1;
             degradedSamples = 0;
             recoveringOutage = true;
@@ -130,6 +130,7 @@ public:
     static constexpr int64_t outageMs = 5000;
     static constexpr int degradationConfirmSamples = 5;
 private:
+    bool allowCutoff;
     static constexpr int criticalConfirmSamples = 3;
     static constexpr int64_t outageRecoveryIntervalMs = 1000;
     static constexpr int outageRecoveryStepKbps = 1200;

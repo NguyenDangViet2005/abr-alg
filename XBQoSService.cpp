@@ -78,6 +78,8 @@ void XBQoSService::setAbrDisabled(bool disabled)
     if (disabled) {
         if (m_cameraKeepAliveTimer) m_cameraKeepAliveTimer->stop();
         m_cameraControl->suspendVideoPendingForC2();
+    } else if (m_protocolMode == ProtocolMode::Srt) {
+        if (m_serialStatusKnown) m_cameraControl->setVideoPendingForC2(!m_serialConnected, true);
     } else if (m_c2ResumePending && m_c2Guard.ceiling != VIDEO_DISABLED_BITRATE_KBPS) {
         // A camera held for C2 may need to resume before it can send fresh video QoS.
         m_cameraControl->setVideoPendingForC2(false);
@@ -128,15 +130,18 @@ void XBQoSService::setupConnections()
         // Keep camera bitrate and C2 pending commands in shadow mode.
         if (m_abrDisabled) return;
         if (m_awaitingAbrInput) {
-            if (m_c2ResumePending && m_c2Guard.ceiling != VIDEO_DISABLED_BITRATE_KBPS) {
+            if (m_protocolMode != ProtocolMode::Srt && m_c2ResumePending && m_c2Guard.ceiling != VIDEO_DISABLED_BITRATE_KBPS) {
                 m_cameraControl->setVideoPendingForC2(false);
             }
             return;
         }
-        const bool c2Cutoff = m_c2Guard.ceiling == VIDEO_DISABLED_BITRATE_KBPS;
-        m_cameraControl->setVideoPendingForC2(c2Cutoff);
+        const bool c2Cutoff = m_protocolMode == ProtocolMode::Srt
+            ? m_serialStatusKnown && !m_serialConnected
+            : m_c2Guard.ceiling == VIDEO_DISABLED_BITRATE_KBPS;
+        if (m_protocolMode != ProtocolMode::Srt) m_cameraControl->setVideoPendingForC2(c2Cutoff);
         if (c2Cutoff) {
             m_c2ResumePending = true;
+            newBitrate = VIDEO_DISABLED_BITRATE_KBPS;
         }
         if (newBitrate == VIDEO_DISABLED_BITRATE_KBPS) {
             m_currentBitrate = newBitrate;
@@ -275,17 +280,23 @@ void XBQoSService::setupConnections()
                 qInfo().noquote() << "[XB_MONITOR] [Serial Status] serialConnected ="
                                   << (serial.toBool() ? "true" : "false");
             }
-            if (serial.toBool() == m_serialConnected) return;
+            if (m_serialStatusKnown && serial.toBool() == m_serialConnected) return;
+            const bool firstStatus = !m_serialStatusKnown;
+            m_serialStatusKnown = true;
 
             m_serialConnected = serial.toBool();
+            if (m_protocolMode == ProtocolMode::Srt && !m_abrDisabled) {
+                m_cameraControl->setVideoPendingForC2(!m_serialConnected, firstStatus);
+                m_cameraNeedsSync = true;
+            }
             qInfo() << "[QoS Engine] serialConnected =" << m_serialConnected;
             if (!m_serialConnected) {
-                m_c2Guard = C2BitrateGuard(configuredMaxBitrateKbps(), SRTTuning::C2_SURVIVAL_FLOOR_KBPS);
+                m_c2Guard = C2BitrateGuard(configuredMaxBitrateKbps(), SRTTuning::C2_SURVIVAL_FLOOR_KBPS, m_protocolMode != ProtocolMode::Srt);
             }
             if (m_abrFactory && m_abrFactory->srtAbr()) {
                 m_abrFactory->srtAbr()->setSerialConnected(m_serialConnected);
             }
-            if (!m_serialConnected) {
+            if (!m_serialConnected || m_protocolMode == ProtocolMode::Srt) {
                 handleBitrateChange(m_requestedBitrate);
             }
         });
@@ -447,6 +458,7 @@ void XBQoSService::setupConnections()
 
 void XBQoSService::dispatchToCameraServer(int bitrate)
 {
+    if (m_protocolMode == ProtocolMode::Srt && m_serialStatusKnown && !m_serialConnected) return;
     if (!m_abrDisabled && !m_awaitingAbrInput && m_cameraControl) {
         m_cameraControl->sendAdaptBitrate(bitrate);
     }
@@ -454,7 +466,8 @@ void XBQoSService::dispatchToCameraServer(int bitrate)
 
 void XBQoSService::start()
 {
-    m_c2Guard = C2BitrateGuard(configuredMaxBitrateKbps(), SRTTuning::C2_SURVIVAL_FLOOR_KBPS);
+    m_c2Guard = C2BitrateGuard(configuredMaxBitrateKbps(), SRTTuning::C2_SURVIVAL_FLOOR_KBPS, m_protocolMode != ProtocolMode::Srt);
+    m_serialStatusKnown = false;
     m_serialConnected = false;
     m_requestedBitrate = 0;
     m_c2ResumePending = false;

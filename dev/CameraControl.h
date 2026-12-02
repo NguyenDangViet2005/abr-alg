@@ -16,7 +16,7 @@ public:
     explicit CameraControl(QObject *parent = nullptr);
 
     void sendAdaptBitrate(int bitrate);
-    void setVideoPendingForC2(bool pending);
+    void setVideoPendingForC2(bool pending, bool forceSync = false);
     void suspendVideoPendingForC2();
     void requestStreamRefresh(int currentBitrateKbps);
 

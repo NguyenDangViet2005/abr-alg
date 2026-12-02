@@ -71,7 +71,7 @@ SRTAdaptiveBitrateStreaming::SRTAdaptiveBitrateStreaming(QObject *parent)
     , m_currentEnvName(RF_ENVIRONMENTS[0].name)
     , m_hasSiyiTelemetry(false)
 {
-    m_c2RateTracker = C2BitrateGuard(m_maxBitrateKbps, SRTTuning::C2_SURVIVAL_FLOOR_KBPS);
+    m_c2RateTracker = C2BitrateGuard(m_maxBitrateKbps, SRTTuning::C2_SURVIVAL_FLOOR_KBPS, false);
     m_heartbeatTimer = new QTimer(this);
     connect(m_heartbeatTimer, &QTimer::timeout, this, &SRTAdaptiveBitrateStreaming::onHeartbeatTimeout);
 
@@ -82,7 +82,7 @@ void SRTAdaptiveBitrateStreaming::start()
 {
     m_isRunning = true;
     m_c2RateClock.start();
-    m_c2RateTracker = C2BitrateGuard(m_maxBitrateKbps, SRTTuning::C2_SURVIVAL_FLOOR_KBPS);
+    m_c2RateTracker = C2BitrateGuard(m_maxBitrateKbps, SRTTuning::C2_SURVIVAL_FLOOR_KBPS, false);
     m_currentBitrateKbps = 0;
     m_recovery = SRTRecoveryState();
     m_appliedIncreaseSince = 0;
@@ -186,7 +186,7 @@ void SRTAdaptiveBitrateStreaming::stop()
 void SRTAdaptiveBitrateStreaming::reset(int bitrateKbps)
 {
     m_c2RateClock.start();
-    m_c2RateTracker = C2BitrateGuard(m_maxBitrateKbps, SRTTuning::C2_SURVIVAL_FLOOR_KBPS);
+    m_c2RateTracker = C2BitrateGuard(m_maxBitrateKbps, SRTTuning::C2_SURVIVAL_FLOOR_KBPS, false);
     unsigned int target = (bitrateKbps > 0) ? static_cast<unsigned int>(bitrateKbps) : DEFAULT_INITIAL_BITRATE_KBPS;
     m_currentBitrateKbps = qBound(m_minBitrateKbps, target, m_maxBitrateKbps);
     m_recovery = SRTRecoveryState();
@@ -385,7 +385,7 @@ void SRTAdaptiveBitrateStreaming::setSerialConnected(bool connected)
     m_serialConnected = connected;
     if (connected) return;
     m_c2RecoveryRampPending = false;
-    m_c2RateTracker = C2BitrateGuard(m_maxBitrateKbps, SRTTuning::C2_SURVIVAL_FLOOR_KBPS);
+    m_c2RateTracker = C2BitrateGuard(m_maxBitrateKbps, SRTTuning::C2_SURVIVAL_FLOOR_KBPS, false);
     m_c2Rtt = 0.0;
     m_c2Retransmits = 0;
     m_c2Unacked = 0;

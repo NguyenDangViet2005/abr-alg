@@ -85,6 +85,7 @@ private:
     QTimer *m_cameraKeepAliveTimer;
     QTimer *m_c2GuardTimer = nullptr;
     QNetworkReply *m_serialStatusReply = nullptr;
+    bool m_serialStatusKnown = false;
     bool m_serialConnected = false;
     C2BitrateGuard m_c2Guard{SRTTuning::DEFAULT_MAX_BITRATE_KBPS, SRTTuning::C2_SURVIVAL_FLOOR_KBPS};
     unsigned int m_requestedBitrate = 0;

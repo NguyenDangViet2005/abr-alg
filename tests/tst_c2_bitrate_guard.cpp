@@ -106,6 +106,12 @@ int main() {
         assert(rounded.clamp(2988) <= 2988);
     }
     assert(rounded.ceiling == 4000);
+    Guard srt(6000, 250, false);
+    for (int t = 0; t <= 3000; t += 1000)
+        srt.receive({{"control", 350, 0, 0}}, t, 2000);
+    assert(srt.state == Guard::State::Critical && srt.clamp(2000) == 250);
+    srt.receive({{"control", 10, 0, 0, true}}, 4000, 250);
+    assert(srt.ceiling == 250);
     Guard invalid;
     invalid.receive({{"a", NAN, 0, 0}}, 0, 4000);
     invalid.tick(5000);

@@ -114,13 +114,13 @@ void CameraControl::sendAdaptBitrate(int bitrate)
     });
 }
 
-void CameraControl::setVideoPendingForC2(bool pending)
+void CameraControl::setVideoPendingForC2(bool pending, bool forceSync)
 {
     const bool wasSuspended = m_c2PendingSuspended;
     m_c2PendingSuspended = false;
-    if (pending == m_videoPendingForC2 && !wasSuspended) return;
+    if (pending == m_videoPendingForC2 && !wasSuspended && !forceSync) return;
 
-    m_c2PendingNeedsSync |= pending != m_videoPendingForC2;
+    m_c2PendingNeedsSync |= forceSync || pending != m_videoPendingForC2;
     m_videoPendingForC2 = pending;
     m_c2PendingRetry.stop();
     syncVideoPendingForC2();
