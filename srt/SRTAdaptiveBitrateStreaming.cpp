@@ -92,8 +92,10 @@ void SRTAdaptiveBitrateStreaming::start()
     m_previousRecoverySampleHadLoss = false;
     m_previousRawRecoveryRtt = 0.0;
     m_cameraPeerSet.clear();
+    m_cameraBandwidthHoldUntilMs = 0;
     m_rttHistory.clear();
-    m_bwHistory.clear();
+    m_latestSmoothedBw = 0.0;
+    m_recentCameraBandwidth.clear();
     m_bandwidthCapKbps = m_maxBitrateKbps;
     m_rttWarmupHistory.clear();
     m_siyiRssiHistory.clear();
@@ -197,8 +199,10 @@ void SRTAdaptiveBitrateStreaming::reset(int bitrateKbps)
     m_previousRecoverySampleHadLoss = false;
     m_previousRawRecoveryRtt = 0.0;
     m_cameraPeerSet.clear();
+    m_cameraBandwidthHoldUntilMs = 0;
     m_rttHistory.clear();
-    m_bwHistory.clear();
+    m_latestSmoothedBw = 0.0;
+    m_recentCameraBandwidth.clear();
     m_bandwidthCapKbps = m_maxBitrateKbps;
     m_rttWarmupHistory.clear();
 
@@ -252,7 +256,6 @@ void SRTAdaptiveBitrateStreaming::reset(int bitrateKbps)
     m_lastQosPacketTime = 0;
     m_latestStatusReason = "IDLE (Waiting for QoS from Server...)";
     m_latestSmoothedRtt = 0.0;
-    m_latestSmoothedBw = 0.0;
     m_latestDeltaLoss = 0;
     m_lossPercentAvg = 0.0;
     m_latestSmoothedLossPercent = 0.0;
@@ -303,14 +306,6 @@ double SRTAdaptiveBitrateStreaming::calculateMedian(QVector<double> list)
         return list.at(mid);
     }
     return (list.at(mid - 1) + list.at(mid)) / 2.0;
-}
-
-double SRTAdaptiveBitrateStreaming::calculateAverage(const QVector<double> &list)
-{
-    if (list.isEmpty()) return 0.0;
-    double sum = 0.0;
-    for (double v : list) sum += v;
-    return sum / static_cast<double>(list.size());
 }
 
 
@@ -780,6 +775,8 @@ void SRTAdaptiveBitrateStreaming::handleQosCameraConnection(const QVector<PeerSt
     peerIds.sort();
     const QString peerSet = peerIds.join(',');
     if (!m_cameraPeerSet.isEmpty() && peerSet != m_cameraPeerSet) {
+        if (m_latestSmoothedBw > 0.0)
+            m_cameraBandwidthHoldUntilMs = m_lastCameraQosTime + SRTTuning::CAMERA_PEER_BW_WARMUP_MS;
         m_recovery = SRTRecoveryState();
         m_appliedIncreaseSince = 0;
         m_lastAchievedBitrateKbps = 0;
@@ -911,6 +908,7 @@ void SRTAdaptiveBitrateStreaming::processSrtQos(double rawRtt, double rawBandwid
     }
     const bool isStreamRecovering = m_needRecoveryRefresh || cameraQosInterrupted;
     if (isStreamRecovering) {
+        m_recentCameraBandwidth.clear();
         m_previousRecoverySampleHadLoss = false;
         m_recovery.clearPending();
         m_appliedIncreaseSince = 0;
@@ -923,7 +921,7 @@ void SRTAdaptiveBitrateStreaming::processSrtQos(double rawRtt, double rawBandwid
         m_consecutivePanicCount = 0;
 
         m_rttHistory.clear();
-        m_bwHistory.clear();
+        // Preserve the bandwidth estimate across telemetry gaps and peer changes.
         m_bandwidthCapKbps = m_maxBitrateKbps;
         m_rttWarmupHistory.clear();
 
@@ -948,25 +946,50 @@ void SRTAdaptiveBitrateStreaming::processSrtQos(double rawRtt, double rawBandwid
         if (m_rttHistory.size() > SLIDING_WINDOW_SIZE) m_rttHistory.removeFirst();
     }
     if (rawBandwidthMbps > 0.0 && rawBandwidthMbps <= 150.0) {
+        // A new socket can report inflated capacity for its first few seconds.
+        // Keep accepting drops and keep those initial highs out of confirmation.
+        const double bandwidthSample = m_lastCameraQosTime < m_cameraBandwidthHoldUntilMs
+            ? qMin(rawBandwidthMbps, m_latestSmoothedBw) : rawBandwidthMbps;
+        if (bandwidthSample < rawBandwidthMbps) {
+            m_recentCameraBandwidth.clear();
+        } else {
+            m_recentCameraBandwidth.append(bandwidthSample);
+            if (m_recentCameraBandwidth.size() > SRTTuning::BW_CONFIRM_SAMPLES)
+                m_recentCameraBandwidth.removeFirst();
+        }
         if (rawBandwidthMbps <= 2.5 && rawBandwidthMbps >= 0.1) {
             // A measurement <= 2.5 Mbps is a true bottleneck reading (token-bucket depleted)
             m_bottleneckBwMbps = (m_bottleneckBwMbps > 0.0)
                                      ? qMin(m_bottleneckBwMbps, rawBandwidthMbps)
                                      : rawBandwidthMbps;
-        } else if (rawBandwidthMbps > 2.5) {
+        } else if (bandwidthSample > 2.5) {
             // Bandwidth reading clearly exceeds 2.5 Mbps: bottleneck is cleared
             m_bottleneckBwMbps = 0.0;
         }
-        m_bwHistory.append(rawBandwidthMbps);
-        if (m_bwHistory.size() > SLIDING_WINDOW_SIZE) m_bwHistory.removeFirst();
+        if (m_latestSmoothedBw <= 0.0) {
+            m_latestSmoothedBw = rawBandwidthMbps;
+        } else {
+            // Missing reports must not accumulate credit for a jump on resume.
+            const double seconds = std::clamp<qint64>(qosGapMs, 0, 1000) / 1000.0;
+            const double step = SRTTuning::BW_SLEW_MBPS_PER_SECOND * seconds;
+            double change = std::clamp(bandwidthSample - m_latestSmoothedBw, -step, step);
+            if (m_recentCameraBandwidth.size() == SRTTuning::BW_CONFIRM_SAMPLES) {
+                // Move faster only as far as all three camera samples support.
+                const auto bounds = std::minmax_element(m_recentCameraBandwidth.cbegin(),
+                                                        m_recentCameraBandwidth.cend());
+                const double confirmed = std::clamp(m_latestSmoothedBw, *bounds.first, *bounds.second);
+                const double fastStep = SRTTuning::BW_CONFIRMED_SLEW_MBPS_PER_SECOND * seconds;
+                const double fastChange = std::clamp(confirmed - m_latestSmoothedBw, -fastStep, fastStep);
+                if (std::abs(fastChange) > std::abs(change)) change = fastChange;
+            }
+            m_latestSmoothedBw += change;
+        }
+    } else {
+        m_recentCameraBandwidth.clear();
     }
 
     double smoothedRtt = (m_rttHistory.isEmpty()) ? rawRtt : calculateMedian(m_rttHistory);
-    double smoothedBw = (m_bwHistory.isEmpty()) 
-                            ? ((rawBandwidthMbps > 0.0 && rawBandwidthMbps <= 150.0) 
-                                   ? rawBandwidthMbps 
-                                   : 0.0)
-                            : calculateAverage(m_bwHistory);
+    const double smoothedBw = m_latestSmoothedBw;
 
     if (smoothedRtt < MIN_VALID_RTT_MS) {
         smoothedRtt = MIN_VALID_RTT_MS;
@@ -1099,7 +1122,6 @@ void SRTAdaptiveBitrateStreaming::processSrtQos(double rawRtt, double rawBandwid
         m_clearBandwidthOverCapSamples = 0;
         cancelQosProbe(ctime, false);
         m_latestSmoothedRtt = smoothedRtt;
-        m_latestSmoothedBw = smoothedBw;
         m_latestDeltaLoss = 0;
         m_lastQosPacketTime = ctime;
         m_latestStatusReason = "IDLE (Camera off / No traffic)";
@@ -1178,7 +1200,6 @@ void SRTAdaptiveBitrateStreaming::processSrtQos(double rawRtt, double rawBandwid
 
     m_lastCongestionState = state;
     m_latestSmoothedRtt = smoothedRtt;
-    m_latestSmoothedBw = smoothedBw;
     m_latestDeltaLoss = static_cast<int>(deltaFailures);
     m_lastQosPacketTime = ctime;
 
@@ -1354,10 +1375,6 @@ void SRTAdaptiveBitrateStreaming::processSrtQos(double rawRtt, double rawBandwid
         estimatedCap = (estimatedCap / BITRATE_ROUNDING_STEP_KBPS) * BITRATE_ROUNDING_STEP_KBPS;
         bandwidthCapKbps = qMin(bandwidthCapKbps, estimatedCap);
 
-        if (smoothedBw > goodputMbps || smoothedBw <= 0.0) {
-            smoothedBw = goodputMbps;
-            m_latestSmoothedBw = smoothedBw;
-        }
     }
     bandwidthCapKbps = (bandwidthCapKbps / BITRATE_ROUNDING_STEP_KBPS) * BITRATE_ROUNDING_STEP_KBPS;
     bandwidthCapKbps = qBound(MIN_ACTIVE_VIDEO_BITRATE_KBPS, bandwidthCapKbps, m_maxBitrateKbps);

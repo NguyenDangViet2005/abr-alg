@@ -30,6 +30,10 @@ inline constexpr unsigned int LINK_RECOVERY_FINISH_GAP_KBPS = 400;
 inline constexpr std::int64_t RF_RECOVERY_INTERVAL_MS = 500;
 
 // Measurement smoothing and bandwidth reservation.
+inline constexpr double BW_SLEW_MBPS_PER_SECOND = 0.5;
+inline constexpr double BW_CONFIRMED_SLEW_MBPS_PER_SECOND = 2.0;
+inline constexpr int BW_CONFIRM_SAMPLES = 3;
+inline constexpr std::int64_t CAMERA_PEER_BW_WARMUP_MS = 5000;
 inline constexpr int SLIDING_WINDOW_SIZE = 5;
 inline constexpr double MIN_VALID_RTT_MS = 5.0;
 inline constexpr double BW_UTILIZATION_RATIO = 0.90;

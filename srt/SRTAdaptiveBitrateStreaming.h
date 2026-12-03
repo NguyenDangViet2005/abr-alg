@@ -130,7 +130,6 @@ private:
     QString c2PriorityToString(C2PriorityLevel p) const;
 
     double calculateMedian(QVector<double> list);
-    double calculateAverage(const QVector<double> &list);
 
     bool m_isRunning;
 
@@ -154,7 +153,6 @@ private:
 
     // Sliding window sample histories
     QVector<double> m_rttHistory;
-    QVector<double> m_bwHistory;
 
     double m_rttAvg;
     double m_rttAvgDelta;
@@ -181,6 +179,7 @@ private:
     QTimer *m_heartbeatTimer;
     double m_latestSmoothedRtt;
     double m_latestSmoothedBw;
+    QVector<double> m_recentCameraBandwidth;
     int m_latestDeltaLoss;
     double m_lossPercentAvg;
     double m_latestSmoothedLossPercent;
@@ -212,6 +211,7 @@ private:
     SRTRecoveryState m_recovery;
     double m_previousRawRecoveryRtt = 0.0;
     QString m_cameraPeerSet;
+    qint64 m_cameraBandwidthHoldUntilMs = 0;
 
     qint64 m_lastCameraQosTime;
     qint64 m_lastActiveTrafficTime;

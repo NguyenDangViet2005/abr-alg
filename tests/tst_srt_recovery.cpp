@@ -26,7 +26,7 @@ class SrtRecoveryTest : public QObject
     }
     static void sendRf(SRTAdaptiveBitrateStreaming &abr) { sendRf(abr, rf()); }
 
-    static PeerStat prepare(SRTAdaptiveBitrateStreaming &abr)
+    static PeerStat prepare(SRTAdaptiveBitrateStreaming &abr, double initialBandwidth = 5.0)
     {
         abr.start();
         abr.m_heartbeatTimer->stop();
@@ -35,7 +35,7 @@ class SrtRecoveryTest : public QObject
         peer.peerAddress = "camera";
         peer.peerPort = 1234;
         peer.msRTT = 7;
-        peer.mbpsBandwidth = 5;
+        peer.mbpsBandwidth = initialBandwidth;
         peer.mbpsSendRate = 1;
         peer.pktSentTotal = 100;
         abr.handleQosCameraConnection({peer});
@@ -63,6 +63,85 @@ class SrtRecoveryTest : public QObject
     }
 
 private slots:
+    void changedCameraPeerRejectsWarmupPeaks()
+    {
+        SRTAdaptiveBitrateStreaming abr;
+        auto peer = prepare(abr, 6.91);
+        ++peer.peerPort;
+        auto check = [&](double raw, double expected) {
+            peer.mbpsBandwidth = raw;
+            abr.m_lastQosPacketTime = now() - 1000;
+            sample(abr, peer);
+            QCOMPARE(abr.m_latestSmoothedBw, expected);
+        };
+        // First five camera reports from port 56806 in the field capture.
+        for (double raw : {10.25, 10.91, 10.38, 9.34, 8.24}) {
+            check(raw, 6.91);
+            abr.m_cameraBandwidthHoldUntilMs -= 1000;
+        }
+        check(7.48, 7.41);
+        check(7.24, 7.24);
+
+        ++peer.peerPort;
+        check(4.0, 6.74);
+        check(12.0, 6.74);
+        abr.m_cameraBandwidthHoldUntilMs = now();
+        check(12.0, 7.24);
+        check(12.0, 7.74);
+        check(12.0, 9.74);
+    }
+
+    void sustainedCameraBandwidthStepsWithoutSerial()
+    {
+        SRTAdaptiveBitrateStreaming abr;
+        abr.setSerialConnected(false);
+        auto peer = prepare(abr, 6.0);
+        auto check = [&](double measured, double expected) {
+            peer.mbpsBandwidth = measured;
+            abr.m_lastQosPacketTime = now() - 1000;
+            sample(abr, peer);
+            QCOMPARE(abr.m_latestSmoothedBw, expected);
+        };
+        check(11, 6.5);
+        check(11, 7);
+        check(11, 9);
+        check(11, 11);
+        check(6, 10.5);
+        check(6, 10);
+        check(6, 8);
+        check(6, 6);
+    }
+
+    void cameraBandwidthSpikeWithoutSerial()
+    {
+        SRTAdaptiveBitrateStreaming abr;
+        abr.setSerialConnected(false);
+        auto peer = prepare(abr, 6.0);
+        for (double rawBw : {11.0, 6.0, 2.0, 2.0}) {
+            peer.mbpsBandwidth = rawBw;
+            abr.m_lastQosPacketTime = now() - 1000;
+            const double previous = abr.m_latestSmoothedBw;
+            sample(abr, peer);
+            QCOMPARE(abr.m_latestSmoothedBw, previous + (rawBw > previous ? 0.5 : -0.5));
+        }
+        QCOMPARE(abr.m_latestSmoothedBw, 5.0);
+    }
+
+    void bandwidthRampsBothWaysAcrossTelemetryRefresh()
+    {
+        SRTAdaptiveBitrateStreaming abr;
+        auto peer = prepare(abr, 2.0);
+        abr.m_needRecoveryRefresh = true;
+        peer.mbpsBandwidth = 12.0;
+        abr.m_lastQosPacketTime = now() - 3000;
+        sample(abr, peer);
+        QCOMPARE(abr.m_latestSmoothedBw, 2.5);
+        peer.mbpsBandwidth = 1.0;
+        abr.m_lastQosPacketTime = now() - 1000;
+        sample(abr, peer);
+        QCOMPARE(abr.m_latestSmoothedBw, 2.0);
+    }
+
     void risingRttWithLossReducesBeforeDebounceExpires()
     {
         SRTAdaptiveBitrateStreaming abr;
@@ -180,7 +259,7 @@ private slots:
         SRTAdaptiveBitrateStreaming abr;
         auto peer = prepare(abr);
         // Strong RF must not hide the bandwidth cap computed by real QoS processing.
-        abr.m_bwHistory = {1.0};
+        abr.m_latestSmoothedBw = 1.0;
         peer.mbpsBandwidth = 1.0;
         sample(abr, peer);
         const auto bandwidthCap = abr.calculateNetworkPartitionCeiling(
@@ -219,7 +298,7 @@ private slots:
         QCOMPARE(abr.currentBitrate(), 1000u);
         QCOMPARE(abr.m_c2RateTracker.ceiling, 6000);
         abr.m_currentBitrateKbps = 4000;
-        abr.m_bwHistory = {8.0};
+        abr.m_latestSmoothedBw = 8.0;
         peer.mbpsBandwidth = 8.0;
         for (int i = 0; i < 6; ++i) {
             const unsigned int current = abr.currentBitrate();
@@ -736,7 +815,7 @@ private slots:
     void consecutiveRfUpgradesKeepFeedbackAndRampToCeiling()
     {
         SRTAdaptiveBitrateStreaming abr;
-        auto peer = prepare(abr);
+        auto peer = prepare(abr, 8.0);
         auto weaker = rf();
         weaker.rssi = -70;
         for (int i = 0; i < 5; ++i) sendRf(abr, weaker);
